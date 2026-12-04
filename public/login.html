@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in — HeadCount</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <a class="brand" href="/"><span class="brand-dot">✓</span>HeadCount</a>
+      <nav class="nav"><a class="btn btn-sm btn-primary" href="/register.html">Sign up free</a></nav>
+    </div>
+  </header>
+
+  <main class="container narrow">
+    <div class="card">
+      <h2>Welcome back</h2>
+      <form id="login-form" novalidate>
+        <p class="form-message" role="alert"></p>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email">
+          <div class="field-error" aria-live="polite" data-error-for="email"></div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password">
+          <div class="field-error" aria-live="polite" data-error-for="password"></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Log in</button>
+      </form>
+      <p class="small muted" style="margin-bottom:0">New here? <a href="/register.html">Create an account</a></p>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>
