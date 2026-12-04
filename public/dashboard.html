@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — HeadCount</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <a class="brand" href="/dashboard.html"><span class="brand-dot">✓</span>HeadCount</a>
+      <nav class="nav">
+        <span class="who" id="who"></span>
+        <button class="btn btn-sm" id="logout" type="button">Log out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 id="welcome">Your dashboard</h1>
+    <p class="muted">You're logged in. Only you can see this page.</p>
+
+    <section class="card empty" style="margin-top:24px">
+      <h2>Your events will appear here</h2>
+      <p class="small">Creating events and collecting RSVPs is coming next.</p>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

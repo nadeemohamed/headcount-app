@@ -1,27 +1,36 @@
+"""app.py — the "kitchen". Every request from the browser arrives here.
+
+Pages (HTML/CSS/JS) live in /public and are sent as-is.
+Data moves between the pages and this server through the routes under /api,
+which always answer in JSON. That API is "the thing in between".
+
+Run it:  python app.py   then open http://localhost:5000
+"""
+
 import os
-import secrets                                   # NEW
-import uuid                                      # NEW
-from datetime import datetime, timedelta, timezone  # NEW
+import secrets
+import uuid
+from datetime import datetime, timedelta, timezone
+from functools import wraps
 
-import bcrypt                                    # NEW
-from flask import Flask, jsonify, request, send_from_directory, session  # CHANGED
+import bcrypt
+from flask import Flask, jsonify, request, send_from_directory, session
 
-import store                                     # NEW
-import validate as v                             # NEW
+import store
+import validate as v
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
 
 app = Flask(__name__, static_folder=PUBLIC_DIR, static_url_path="")
 
-# NEW: the secret key signs the login cookie so nobody can fake one.
+# The secret key signs the login cookie so nobody can fake one.
 # It comes from an environment variable, never from the code.
 secret = os.environ.get("SECRET_KEY")
 if not secret:
     print("WARNING: SECRET_KEY is not set. Using a random key; everyone is logged out on restart.")
     secret = secrets.token_hex(32)
 
-# NEW: security settings
 app.config.update(
     SECRET_KEY=secret,                      # signs the session cookie
     SESSION_COOKIE_HTTPONLY=True,           # JavaScript in the page can't read the cookie
@@ -31,10 +40,10 @@ app.config.update(
     MAX_CONTENT_LENGTH=20 * 1024,           # reject huge requests
 )
 
-store.ensure_files()                        # NEW: create the data folder and files
+store.ensure_files()
 
 
-# ---------- Helpers (NEW) ----------
+# ---------- Helpers ----------
 
 def new_id():
     return str(uuid.uuid4())  # a long random id
@@ -50,6 +59,16 @@ def body():
     return data if isinstance(data, dict) else {}
 
 
+def login_required(view):
+    """Put @login_required above a route to block visitors who aren't logged in."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not session.get("user_id"):
+            return jsonify(error="Please log in."), 401
+        return view(*args, **kwargs)
+    return wrapper
+
+
 def public_user(u):
     """The safe parts of a user to send back (never the password hash)."""
     return {"id": u["id"], "name": u["name"], "email": u["email"]}
@@ -61,7 +80,7 @@ def start_session(user):
     session["user_id"] = user["id"]
 
 
-# ---------- Accounts (NEW) ----------
+# ---------- Accounts ----------
 
 @app.post("/api/register")
 def register():
@@ -101,11 +120,45 @@ def login():
     return jsonify(user=public_user(user))
 
 
-# ---------- Pages ----------
+@app.post("/api/logout")
+def logout():
+    session.clear()
+    return jsonify(ok=True)
+
+
+@app.get("/api/me")
+@login_required
+def me():
+    """Who is logged in? Protected pages call this first."""
+    user = next((u for u in store.read("users") if u["id"] == session["user_id"]), None)
+    if not user:
+        session.clear()
+        return jsonify(error="Please log in."), 401
+    return jsonify(user=public_user(user))
+
+
+# ---------- Pages & errors ----------
 
 @app.get("/")
 def home():
     return send_from_directory(PUBLIC_DIR, "index.html")
+
+
+@app.errorhandler(404)
+def page_not_found(err):
+    if request.path.startswith("/api/"):
+        return jsonify(error="Not found."), 404
+    return send_from_directory(PUBLIC_DIR, "404.html"), 404
+
+
+@app.errorhandler(413)
+def too_large(err):
+    return jsonify(error="Request is too large."), 413
+
+
+@app.errorhandler(500)
+def server_error(err):
+    return jsonify(error="Something went wrong on our side."), 500
 
 
 if __name__ == "__main__":
