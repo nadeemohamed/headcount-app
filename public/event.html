@@ -39,6 +39,29 @@
               <a class="btn btn-sm" id="open-link" target="_blank" rel="noopener">Open</a>
             </div>
           </section>
+
+          <section class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+              <h2 style="margin:0">Guest list</h2>
+              <span class="muted small" id="guest-count"></span>
+            </div>
+            <label class="sr-only" for="search">Search guests</label>
+            <input class="search" id="search" type="search" placeholder="Search by name or email…" style="margin:14px 0">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Email</th><th>RSVPed</th><th></th></tr></thead>
+                <tbody id="guest-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty" id="guest-empty" hidden></p>
+          </section>
+
+          <section class="card">
+            <h2>Possible duplicates</h2>
+            <p class="muted small">Looks for guests who might be the same person, like "Bob" and "Robert" Tremblay. Nothing is removed unless you choose to.</p>
+            <button class="btn" id="check-dups" type="button">Check for possible duplicates</button>
+            <div id="dup-results" style="margin-top:14px" aria-live="polite"></div>
+          </section>
         </div>
 
         <div class="stack">

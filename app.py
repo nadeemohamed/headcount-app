@@ -17,6 +17,7 @@ from flask import Flask, jsonify, request, send_from_directory, session
 
 import store
 import validate as v
+from duplicates import find_possible_duplicates
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
@@ -232,6 +233,44 @@ def delete_event(event_id):
         store.write("events", [e for e in store.read("events") if e["id"] != event_id])
         store.write("rsvps", [r for r in store.read("rsvps") if r["eventId"] != event_id])  # its guests too
     return jsonify(ok=True)
+
+
+# ---------- Organizer: guest list ----------
+
+@app.get("/api/events/<event_id>/rsvps")
+@login_required
+def list_rsvps(event_id):
+    if not find_owned_event(event_id):
+        return not_found()
+    guests = [
+        {"id": r["id"], "name": r["name"], "email": r["email"], "createdAt": r["createdAt"]}
+        for r in store.read("rsvps") if r["eventId"] == event_id
+    ]
+    return jsonify(rsvps=guests)
+
+
+@app.delete("/api/events/<event_id>/rsvps/<rsvp_id>")
+@login_required
+def remove_rsvp(event_id, rsvp_id):
+    with store.lock:
+        event = find_owned_event(event_id)
+        if not event:
+            return not_found()
+        rsvps = store.read("rsvps")
+        remaining = [r for r in rsvps if not (r["id"] == rsvp_id and r["eventId"] == event_id)]
+        if len(remaining) == len(rsvps):
+            return jsonify(error="Guest not found."), 404
+        store.write("rsvps", remaining)
+    return jsonify(ok=True, seatsLeft=event["capacity"] - count_rsvps(event_id, remaining))
+
+
+@app.get("/api/events/<event_id>/duplicates")
+@login_required
+def duplicates(event_id):
+    if not find_owned_event(event_id):
+        return not_found()
+    guests = [r for r in store.read("rsvps") if r["eventId"] == event_id]
+    return jsonify(find_possible_duplicates(guests))
 
 
 # ---------- Public: anyone with the link (no login) ----------

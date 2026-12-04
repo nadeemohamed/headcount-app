@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: headcount
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # One worker on purpose: the RSVP lock lives in memory, so all
+    # requests must go through the same process. Threads still allow
+    # several visitors at once.
+    startCommand: gunicorn app:app --workers 1 --threads 8 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.7

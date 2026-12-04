@@ -1,88 +1,130 @@
 # HeadCount
 
-Capacity-aware RSVP pages for student clubs and small organizers. Each event gets a public link; RSVPs stop when the event is full, and the same email can't sign up twice.
+Capacity-aware RSVP pages for student clubs and small organizers. Each event gets a public link; RSVPs stop automatically when the event is full, and the same person can't sign up twice.
 
-## Run it
+**Team members:** Nadeem Mohamed
 
-You need Python 3.10 or newer.
+**Tech stack:** HTML, CSS and JavaScript (front end), Python with Flask (back end), JSON files (storage), bcrypt and Flask sessions (authentication)
+
+## Features
+
+**For guests (no account needed)**
+- Public RSVP page for each event at `/e/<event id>`
+- Live seats-left counter that refreshes every 10 seconds
+- Live form validation as you type
+- RSVPs close automatically when the event is full or has already happened
+- One RSVP per email per event, including Gmail tricks (`rob.t+club@gmail.com` counts as `robt@gmail.com`)
+
+**For organizers (account required)**
+- Register, log in and log out; passwords are hashed with bcrypt
+- Dashboard to create, view, edit and delete your own events
+- Shareable link for each event, with a copy button
+- Guest list with live search by name or email
+- Remove a guest to free up their seat
+- "Possible duplicates" check that flags guests who may be the same person (for example Bob and Robert Tremblay); nothing is removed unless the organizer chooses to
+
+**Security**
+- Server-side validation of every form submission
+- Per-user data isolation: organizers can only see and change their own events and guests
+- User text is always displayed as plain text, preventing cross-site scripting (XSS)
+- Simultaneous RSVPs are processed one at a time, so an event can never be overbooked
+- No secrets in the code: the session key comes from an environment variable
+
+## Setup and run
+
+You need **Python 3.10 or newer**.
+
+1. Download or clone this repository and open a terminal in the project folder (the one containing `app.py`).
+2. Install the required packages:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+   If `pip` is not found, use `python -m pip install -r requirements.txt` (Windows) or `pip3 install -r requirements.txt` (Mac).
+
+3. (Optional) Set a secret key so logins survive a server restart:
+
+   ```bash
+   # Windows PowerShell
+   $env:SECRET_KEY="any-long-random-text"
+
+   # Mac / Linux
+   export SECRET_KEY="any-long-random-text"
+   ```
+
+   Without it, the app prints a warning and uses a random key, which logs everyone out on restart.
+
+4. Start the server:
+
+   ```bash
+   python app.py
+   ```
+
+   (On Mac: `python3 app.py`.)
+
+5. Open **http://localhost:5000** in your browser. Press **Ctrl + C** in the terminal to stop the server.
+
+The `data` folder and its JSON files are created automatically on first run. They are listed in `.gitignore` and never committed.
+
+### Optional: AI duplicate review
+
+Set `ANTHROPIC_API_KEY` as an environment variable to have an AI model give a second opinion on possible duplicates. Without it, duplicate detection works with the built-in matching rules only. Only guest names and the part of each email before the `@` are sent.
+
+## Testing
+
+`tests/race_test.py` sends 40 RSVPs at the exact same moment to a 5-seat event and checks that exactly 5 are accepted and saved:
 
 ```bash
-pip install -r requirements.txt
-python app.py
+python tests/race_test.py
 ```
 
-Then open http://localhost:5000.
+It uses a temporary folder, so your real `data` is never touched.
 
-To keep people logged in when you restart the server, set a secret key first:
-
-```bash
-export SECRET_KEY="any-long-random-text"     # Mac/Linux
-set SECRET_KEY=any-long-random-text          # Windows
-```
-
-Optional AI duplicate review: set `ANTHROPIC_API_KEY`. Without it, duplicate detection still works using the built-in matching rules.
-
-## Put it online (Render, free)
-
-1. Create a free GitHub account and upload this folder as a new repository.
-2. Create a free account at render.com and sign in with GitHub.
-3. Click **New → Blueprint**, pick your repository, and click **Apply**. Render reads `render.yaml` and sets everything up, including a secret key.
-4. After a few minutes you get a link like `https://headcount-xxxx.onrender.com`.
-
-Notes: on the free plan the site sleeps after 15 minutes without visitors, so the first visit can take about 30 seconds. Also, the free plan's disk is wiped when the site restarts or redeploys, so the JSON data resets. That's fine for a class demo; a real launch would use a database or a paid persistent disk.
-
-## How it fits together
+## Project structure
 
 | Part | Files | Job |
 |---|---|---|
-| Front end | `public/*.html`, `public/css/style.css`, `public/js/*.js` | The pages, the look, and the live features in the browser |
-| The thing in between | the `/api/...` routes in `app.py` | The pages send and receive JSON through these |
-| Back end | `app.py`, `validate.py`, `store.py`, `duplicates.py` | Logins, checks, rules, and saving data |
+| Front end | `public/*.html`, `public/css/style.css`, `public/js/*.js` | Pages, styling, and live features in the browser |
+| API | the `/api/...` routes in `app.py` | JSON messages between the pages and the server |
+| Back end | `app.py`, `validate.py`, `store.py`, `duplicates.py` | Login, rules, validation, saving data, duplicate detection |
 | Data | `data/users.json`, `data/events.json`, `data/rsvps.json` | Created automatically on first run |
+| Tests | `tests/race_test.py` | Proves simultaneous RSVPs can't overbook an event |
+| Deployment | `render.yaml` | Instructions for hosting on Render |
 
 ## Pages
 
-- `/` — public landing page
-- `/register.html`, `/login.html` — organizer accounts
-- `/dashboard.html` — your events, plus the "new event" form
-- `/event.html?id=...` — one event: share link, guest list with search, remove guests, duplicate check, edit, delete
-- `/e/<event id>` — the public RSVP page (no login)
+- `/`: public landing page
+- `/register.html`, `/login.html`: organizer accounts
+- `/dashboard.html`: your events, plus the "new event" form
+- `/event.html?id=...`: one event: share link, guest list with search, duplicate check, edit, delete
+- `/e/<event id>`: public RSVP page (no login)
 
 ## API
 
-| Method | Route | Login? |
+| Method | Route | Access |
 |---|---|---|
-| POST | `/api/register`, `/api/login`, `/api/logout` | — |
-| GET | `/api/me` | yes |
-| GET, POST | `/api/events` | yes |
-| GET, PUT, DELETE | `/api/events/<id>` | yes, owner only |
-| GET | `/api/events/<id>/rsvps` | yes, owner only |
-| DELETE | `/api/events/<id>/rsvps/<rsvpId>` | yes, owner only |
-| GET | `/api/events/<id>/duplicates` | yes, owner only |
-| GET | `/api/public/events/<id>` | no |
-| POST | `/api/public/events/<id>/rsvp` | no |
+| POST | `/api/register`, `/api/login`, `/api/logout` | anyone |
+| GET | `/api/me` | logged in |
+| GET, POST | `/api/events` | logged in (own events only) |
+| GET, PUT, DELETE | `/api/events/<id>` | owner only |
+| GET | `/api/events/<id>/rsvps` | owner only |
+| DELETE | `/api/events/<id>/rsvps/<rsvpId>` | owner only |
+| GET | `/api/events/<id>/duplicates` | owner only |
+| GET | `/api/public/events/<id>` | anyone (public info only) |
+| POST | `/api/public/events/<id>/rsvp` | anyone |
 
-## How each requirement is met
+## Deploying to Render
 
-- **Public page:** the RSVP page at `/e/<id>` and the landing page work without logging in.
-- **Accounts with hashed passwords:** `bcrypt` in `app.py` (`register` and `login`). Only the hash is saved.
-- **Dashboard with create, read, update, delete:** events on `dashboard.html` and `event.html`, plus removing guests.
-- **Per-user isolation:** `find_owned_event()` in `app.py`. Every organizer route uses it; someone else's event returns 404, even if you change the ID in the URL.
-- **Dynamic JavaScript feature:** live form validation, a live seats-left counter that refreshes every 10 seconds, guest-list search, and the duplicate review panel.
-- **Server-side validation of every form:** `validate.py`. The server re-checks everything, even if the browser was skipped.
-- **JSON persistence:** `store.py`.
-- **Session-based authentication:** Flask's signed session cookie (HTTP-only, SameSite=Lax).
+1. Push this repository to GitHub.
+2. On render.com, choose **New → Blueprint** and select the repository. Render reads `render.yaml`, generates a secret key, and starts the app with gunicorn (one worker, so the RSVP lock covers every request).
 
-## Judgment-focus details
+On the free plan, the disk is reset on every restart, so saved data does not persist. This is fine for a demo.
 
-- **Capacity can't be exceeded:** the RSVP route reads, checks, and saves inside `with store.lock:`, so simultaneous requests are handled one at a time. Tested with 40 simultaneous RSVPs on a 5-seat event: exactly 5 accepted.
-- **Duplicate RSVPs:** emails are compared in a canonical form (lowercase; Gmail dots and `+tags` removed), so `rob.t+club@gmail.com` and `robt@gmail.com` count as the same.
-- **Possible duplicates:** rules in `duplicates.py` flag nicknames (Bob/Robert), accents, reversed names, near-identical spellings, and matching email usernames. The optional AI only reviews those pairs and only sees names and the part of the email before the @. The organizer always makes the final decision.
-- **XSS:** the front end inserts user text with `textContent`, never `innerHTML`, so names and titles always display as plain text.
-- **Other edge cases:** capacity can't be edited below the current number of RSVPs; past events stop accepting RSVPs; deleting an event deletes its guests.
+## Limitations
 
-## Limits (by design, for a small MVP)
-
-- JSON files and one lock are fine for a class project and small clubs, but a real launch would move to a database.
+- JSON files and a single in-memory lock suit a small app; more traffic would need a real database.
 - Running more than one server process would need a shared lock or a database.
-- Guests can't cancel their own RSVP yet; the organizer removes guests.
+- Event times are stored as local time without a time zone; a server in another time zone (such as UTC) may treat events as past or future a few hours off.
+- Changing the shape of saved data (for example adding `canonicalEmail` to RSVPs) needs a migration for older records.
+- Guests can't cancel their own RSVP; the organizer removes guests.
