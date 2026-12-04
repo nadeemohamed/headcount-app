@@ -271,15 +271,18 @@ def rsvp(event_id):
         if len(guests) >= event["capacity"]:
             return jsonify(error="Sorry, this event is full.", seatsLeft=0), 409
 
+        canonical = v.canonical_email(data["email"])
+        if any(r["canonicalEmail"] == canonical for r in guests):
+            return jsonify(errors={"email": "This email has already RSVPed to this event."}), 409
+
         rsvps.append({
             "id": new_id(), "eventId": event_id, "name": data["name"], "email": data["email"],
-            "createdAt": now_iso(),
+            "canonicalEmail": canonical, "createdAt": now_iso(),
         })
         store.write("rsvps", rsvps)
         seats_left = event["capacity"] - len(guests) - 1
 
     return jsonify(message="You're in! See you there.", seatsLeft=seats_left), 201
-
 
 # ---------- Pages & errors ----------
 

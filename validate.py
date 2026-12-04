@@ -131,3 +131,16 @@ def validate_rsvp(body):
     _check_email(email, errors)
 
     return _finish(errors, {"name": name, "email": email})
+
+def canonical_email(email):
+    """Gmail ignores dots and anything after '+', so these are one inbox:
+    nadeem.m@gmail.com, nadeemm+club@gmail.com, NadeemM@googlemail.com"""
+    email = str(email).strip().lower()
+    if "@" not in email:
+        return email
+    local, domain = email.rsplit("@", 1)
+    if domain == "googlemail.com":
+        domain = "gmail.com"
+    if domain == "gmail.com":
+        local = local.split("+")[0].replace(".", "")
+    return f"{local}@{domain}"
