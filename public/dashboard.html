@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard — HeadCount</title>
+  <title>Your events — HeadCount</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
@@ -20,13 +20,50 @@
   </header>
 
   <main class="container">
-    <h1 id="welcome">Your dashboard</h1>
-    <p class="muted">You're logged in. Only you can see this page.</p>
+    <h1>Your events</h1>
+    <p class="muted">Create an event, share its link, and watch the seats fill up.</p>
 
-    <section class="card empty" style="margin-top:24px">
-      <h2>Your events will appear here</h2>
-      <p class="small">Creating events and collecting RSVPs is coming next.</p>
-    </section>
+    <div class="grid grid-side" style="margin-top:24px">
+      <section class="stack" id="event-list" aria-live="polite">
+        <p class="muted">Loading…</p>
+      </section>
+
+      <section class="card" style="align-self:start">
+        <h2>New event</h2>
+        <form id="event-form" novalidate>
+          <p class="form-message" role="alert"></p>
+          <div class="field">
+            <label for="title">Title</label>
+            <input id="title" name="title" maxlength="100" placeholder="Intro to Python workshop">
+            <div class="field-error" aria-live="polite" data-error-for="title"></div>
+          </div>
+          <div class="field">
+            <label for="description">Description <span class="muted">(optional)</span></label>
+            <textarea id="description" name="description" maxlength="1000" placeholder="Bring a laptop!"></textarea>
+            <div class="hint"><span id="desc-count">0</span> / 1000</div>
+            <div class="field-error" aria-live="polite" data-error-for="description"></div>
+          </div>
+          <div class="field">
+            <label for="location">Location</label>
+            <input id="location" name="location" maxlength="150" placeholder="H-937, Hall Building">
+            <div class="field-error" aria-live="polite" data-error-for="location"></div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="date">Date &amp; time</label>
+              <input id="date" name="date" type="datetime-local">
+              <div class="field-error" aria-live="polite" data-error-for="date"></div>
+            </div>
+            <div class="field" style="max-width:130px">
+              <label for="capacity">Seats</label>
+              <input id="capacity" name="capacity" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="40">
+              <div class="field-error" aria-live="polite" data-error-for="capacity"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Create event</button>
+        </form>
+      </section>
+    </div>
   </main>
 
   <script src="/js/common.js"></script>

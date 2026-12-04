@@ -9,8 +9,10 @@ Each function returns (errors, data):
 """
 
 import re
+from datetime import datetime
 
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
+DATETIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")  # from <input type="datetime-local">
 
 
 def _str(value):
@@ -27,6 +29,19 @@ def _check_email(email, errors):
         errors["email"] = "Email is required."
     elif len(email) > 254 or not EMAIL_RE.match(email):
         errors["email"] = "Please enter a valid email address."
+
+
+def parse_event_date(text):
+    """Event times are stored as local times like '2026-12-05T18:00'."""
+    try:
+        return datetime.strptime(text, "%Y-%m-%dT%H:%M")
+    except (TypeError, ValueError):
+        return None
+
+
+def is_past(event):
+    when = parse_event_date(event.get("date"))
+    return when is None or when <= datetime.now()
 
 
 def validate_registration(body):
@@ -57,3 +72,47 @@ def validate_login(body):
     if not password:
         errors["password"] = "Password is required."
     return _finish(errors, {"email": email, "password": password})
+
+
+def validate_event(body, min_capacity=1):
+    """min_capacity: when editing, capacity can't drop below existing RSVPs."""
+    errors = {}
+    title = _str(body.get("title"))
+    description = _str(body.get("description"))
+    location = _str(body.get("location"))
+    date = _str(body.get("date"))
+    capacity_text = str(body.get("capacity", "")).strip()
+
+    if not title:
+        errors["title"] = "Title is required."
+    elif len(title) > 100:
+        errors["title"] = "Title must be 100 characters or fewer."
+
+    if len(description) > 1000:
+        errors["description"] = "Description must be 1000 characters or fewer."
+
+    if not location:
+        errors["location"] = "Location is required."
+    elif len(location) > 150:
+        errors["location"] = "Location must be 150 characters or fewer."
+
+    when = parse_event_date(date) if DATETIME_RE.match(date) else None
+    if when is None:
+        errors["date"] = "Please choose a valid date and time."
+    elif when <= datetime.now():
+        errors["date"] = "The event must be in the future."
+
+    capacity = 0
+    if not capacity_text.isdigit() or int(capacity_text) < 1:
+        errors["capacity"] = "Capacity must be a whole number of at least 1."
+    else:
+        capacity = int(capacity_text)
+        if capacity > 10000:
+            errors["capacity"] = "Capacity must be 10,000 or fewer."
+        elif capacity < min_capacity:
+            errors["capacity"] = f"Capacity can't be lower than the {min_capacity} people who already RSVPed."
+
+    return _finish(errors, {
+        "title": title, "description": description, "location": location,
+        "date": date, "capacity": capacity,
+    })

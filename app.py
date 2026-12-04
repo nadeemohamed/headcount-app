@@ -46,7 +46,7 @@ store.ensure_files()
 # ---------- Helpers ----------
 
 def new_id():
-    return str(uuid.uuid4())  # a long random id
+    return str(uuid.uuid4())  # a long random id: event links can't be guessed
 
 
 def now_iso():
@@ -78,6 +78,22 @@ def start_session(user):
     session.clear()            # throw away any old session data first
     session.permanent = True
     session["user_id"] = user["id"]
+
+
+def count_rsvps(event_id, rsvps=None):
+    """How many people RSVPed to this event."""
+    rsvps = store.read("rsvps") if rsvps is None else rsvps
+    return sum(1 for r in rsvps if r["eventId"] == event_id)
+
+
+def event_for_owner(e, rsvp_count):
+    """The event info sent to its organizer, plus a few calculated numbers."""
+    return {
+        "id": e["id"], "title": e["title"], "description": e["description"],
+        "location": e["location"], "date": e["date"], "capacity": e["capacity"],
+        "rsvpCount": rsvp_count, "seatsLeft": max(0, e["capacity"] - rsvp_count),
+        "isPast": v.is_past(e), "createdAt": e.get("createdAt"),
+    }
 
 
 # ---------- Accounts ----------
@@ -135,6 +151,33 @@ def me():
         session.clear()
         return jsonify(error="Please log in."), 401
     return jsonify(user=public_user(user))
+
+
+# ---------- Organizer: events (login required, own events only) ----------
+
+@app.get("/api/events")
+@login_required
+def list_events():
+    rsvps = store.read("rsvps")
+    mine = [e for e in store.read("events") if e["ownerId"] == session["user_id"]]
+    mine.sort(key=lambda e: e["date"])
+    return jsonify(events=[event_for_owner(e, count_rsvps(e["id"], rsvps)) for e in mine])
+
+
+@app.post("/api/events")
+@login_required
+def create_event():
+    errors, data = v.validate_event(body())
+    if errors:
+        return jsonify(errors=errors), 400
+
+    # The owner comes from the session, NEVER from what the browser sends.
+    event = {"id": new_id(), "ownerId": session["user_id"], **data, "createdAt": now_iso()}
+    with store.lock:
+        events = store.read("events")
+        events.append(event)
+        store.write("events", events)
+    return jsonify(event=event_for_owner(event, 0)), 201
 
 
 # ---------- Pages & errors ----------
