@@ -234,11 +234,63 @@ def delete_event(event_id):
     return jsonify(ok=True)
 
 
+# ---------- Public: anyone with the link (no login) ----------
+
+@app.get("/api/public/events/<event_id>")
+def public_event(event_id):
+    event = next((e for e in store.read("events") if e["id"] == event_id), None)
+    if not event:
+        return not_found()
+    count = count_rsvps(event_id)
+    # Only public info: no owner id, no guest list.
+    return jsonify(event={
+        "id": event["id"], "title": event["title"], "description": event["description"],
+        "location": event["location"], "date": event["date"], "capacity": event["capacity"],
+        "seatsLeft": max(0, event["capacity"] - count), "isPast": v.is_past(event),
+    })
+
+
+@app.post("/api/public/events/<event_id>/rsvp")
+def rsvp(event_id):
+    errors, data = v.validate_rsvp(body())
+
+    # IMPORTANT: the lock makes read -> check -> write happen for ONE request
+    # at a time, so two people can never both take the last seat.
+    with store.lock:
+        event = next((e for e in store.read("events") if e["id"] == event_id), None)
+        if not event:
+            return not_found()
+        if v.is_past(event):
+            return jsonify(error="This event has already happened."), 400
+        if errors:
+            return jsonify(errors=errors), 400
+
+        rsvps = store.read("rsvps")
+        guests = [r for r in rsvps if r["eventId"] == event_id]
+
+        if len(guests) >= event["capacity"]:
+            return jsonify(error="Sorry, this event is full.", seatsLeft=0), 409
+
+        rsvps.append({
+            "id": new_id(), "eventId": event_id, "name": data["name"], "email": data["email"],
+            "createdAt": now_iso(),
+        })
+        store.write("rsvps", rsvps)
+        seats_left = event["capacity"] - len(guests) - 1
+
+    return jsonify(message="You're in! See you there.", seatsLeft=seats_left), 201
+
+
 # ---------- Pages & errors ----------
 
 @app.get("/")
 def home():
     return send_from_directory(PUBLIC_DIR, "index.html")
+
+
+@app.get("/e/<event_id>")
+def rsvp_page(event_id):
+    return send_from_directory(PUBLIC_DIR, "rsvp.html")
 
 
 @app.errorhandler(404)

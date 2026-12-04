@@ -116,3 +116,18 @@ def validate_event(body, min_capacity=1):
         "title": title, "description": description, "location": location,
         "date": date, "capacity": capacity,
     })
+
+def validate_rsvp(body):
+    errors = {}
+    name = _str(body.get("name"))
+    email = _str(body.get("email")).lower()
+
+    if not name:
+        errors["name"] = "Name is required."
+    elif len(name) < 2:
+        errors["name"] = "Please enter your full name."
+    elif len(name) > 80:
+        errors["name"] = "Name must be 80 characters or fewer."
+    _check_email(email, errors)
+
+    return _finish(errors, {"name": name, "email": email})

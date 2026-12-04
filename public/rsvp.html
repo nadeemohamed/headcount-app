@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RSVP — HeadCount</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <a class="brand" href="/"><span class="brand-dot">✓</span>HeadCount</a>
+    </div>
+  </header>
+
+  <main class="container narrow">
+    <div id="not-found" class="notice error" hidden>This event doesn't exist. Check the link with the organizer.</div>
+
+    <div id="page" class="stack" hidden>
+      <div>
+        <h1 id="ev-title"></h1>
+        <p class="muted" id="ev-when"></p>
+        <p class="muted" id="ev-where"></p>
+        <p id="ev-desc" style="white-space:pre-line"></p>
+      </div>
+
+      <div class="seats" id="seats" aria-live="polite"></div>
+
+      <div class="notice warn" id="closed" hidden></div>
+      <div class="notice ok" id="success" hidden></div>
+
+      <section class="card" id="form-card">
+        <h2>Save your seat</h2>
+        <form id="rsvp-form" novalidate>
+          <p class="form-message" role="alert"></p>
+          <div class="field">
+            <label for="name">Full name</label>
+            <input id="name" name="name" autocomplete="name" maxlength="80">
+            <div class="field-error" aria-live="polite" data-error-for="name"></div>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email">
+            <div class="hint">Only the organizer sees your email. One RSVP per email.</div>
+            <div class="field-error" aria-live="polite" data-error-for="email"></div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">RSVP</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">Made with <a href="/">HeadCount</a></footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/rsvp.js"></script>
+</body>
+</html>
