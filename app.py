@@ -1,5 +1,4 @@
-"""app.py — the "kitchen". Every request from the browser arrives here.
-
+"""
 Pages (HTML/CSS/JS) live in /public and are sent as-is.
 Data moves between the pages and this server through the routes under /api,
 which always answer in JSON. That API is "the thing in between".
@@ -78,6 +77,20 @@ def start_session(user):
     session.clear()            # throw away any old session data first
     session.permanent = True
     session["user_id"] = user["id"]
+
+
+def find_owned_event(event_id):
+    """Per-user data isolation lives here. Returns the event only if the
+    logged-in user owns it. Someone else's event gets the same 404 as one
+    that doesn't exist, so nobody can even learn that it exists."""
+    for e in store.read("events"):
+        if e["id"] == event_id and e["ownerId"] == session.get("user_id"):
+            return e
+    return None
+
+
+def not_found():
+    return jsonify(error="Event not found."), 404
 
 
 def count_rsvps(event_id, rsvps=None):
@@ -178,6 +191,47 @@ def create_event():
         events.append(event)
         store.write("events", events)
     return jsonify(event=event_for_owner(event, 0)), 201
+
+
+@app.get("/api/events/<event_id>")
+@login_required
+def get_event(event_id):
+    event = find_owned_event(event_id)
+    if not event:
+        return not_found()
+    return jsonify(event=event_for_owner(event, count_rsvps(event_id)))
+
+
+@app.put("/api/events/<event_id>")
+@login_required
+def update_event(event_id):
+    with store.lock:  # so nobody RSVPs between our capacity check and the save
+        event = find_owned_event(event_id)
+        if not event:
+            return not_found()
+        current = count_rsvps(event_id)
+        errors, data = v.validate_event(body(), min_capacity=max(1, current))
+        if errors:
+            return jsonify(errors=errors), 400
+
+        events = store.read("events")
+        for i, e in enumerate(events):
+            if e["id"] == event_id:
+                events[i] = {**e, **data, "updatedAt": now_iso()}
+                updated = events[i]
+        store.write("events", events)
+    return jsonify(event=event_for_owner(updated, current))
+
+
+@app.delete("/api/events/<event_id>")
+@login_required
+def delete_event(event_id):
+    with store.lock:
+        if not find_owned_event(event_id):
+            return not_found()
+        store.write("events", [e for e in store.read("events") if e["id"] != event_id])
+        store.write("rsvps", [r for r in store.read("rsvps") if r["eventId"] != event_id])  # its guests too
+    return jsonify(ok=True)
 
 
 # ---------- Pages & errors ----------

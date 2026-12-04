@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage event — HeadCount</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <a class="brand" href="/dashboard.html"><span class="brand-dot">✓</span>HeadCount</a>
+      <nav class="nav">
+        <span class="who" id="who"></span>
+        <button class="btn btn-sm" id="logout" type="button">Log out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <p><a href="/dashboard.html">← All events</a></p>
+    <div id="not-found" class="notice error" hidden>This event doesn't exist, or it isn't yours.</div>
+
+    <div id="page" hidden>
+      <h1 id="ev-title"></h1>
+      <p class="muted" id="ev-meta"></p>
+
+      <div class="grid grid-side" style="margin-top:20px">
+        <div class="stack">
+          <section class="card">
+            <h2>Share this link</h2>
+            <p class="muted small">Anyone with this link can RSVP. No account needed.</p>
+            <div class="copy-row">
+              <label class="sr-only" for="public-link">Public RSVP link</label>
+              <input id="public-link" readonly>
+              <button class="btn btn-sm" id="copy-link" type="button">Copy</button>
+              <a class="btn btn-sm" id="open-link" target="_blank" rel="noopener">Open</a>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <div class="seats" id="seats"></div>
+
+          <section class="card">
+            <h2>Edit event</h2>
+            <form id="edit-form" novalidate>
+              <p class="form-message" role="alert"></p>
+              <div class="field">
+                <label for="title">Title</label>
+                <input id="title" name="title" maxlength="100">
+                <div class="field-error" aria-live="polite" data-error-for="title"></div>
+              </div>
+              <div class="field">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" maxlength="1000"></textarea>
+                <div class="field-error" aria-live="polite" data-error-for="description"></div>
+              </div>
+              <div class="field">
+                <label for="location">Location</label>
+                <input id="location" name="location" maxlength="150">
+                <div class="field-error" aria-live="polite" data-error-for="location"></div>
+              </div>
+              <div class="field">
+                <label for="date">Date &amp; time</label>
+                <input id="date" name="date" type="datetime-local">
+                <div class="field-error" aria-live="polite" data-error-for="date"></div>
+              </div>
+              <div class="field">
+                <label for="capacity">Seats</label>
+                <input id="capacity" name="capacity" type="number" min="1" max="10000" step="1">
+                <div class="field-error" aria-live="polite" data-error-for="capacity"></div>
+              </div>
+              <button class="btn btn-primary btn-block" type="submit">Save changes</button>
+            </form>
+          </section>
+
+          <section class="card">
+            <h2>Danger zone</h2>
+            <p class="muted small">Deleting the event also deletes its guest list. This can't be undone.</p>
+            <button class="btn btn-danger" id="delete-event" type="button">Delete event</button>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/event.js"></script>
+</body>
+</html>
