@@ -57,8 +57,8 @@ def validate_registration(body):
     _check_email(email, errors)
     if len(password) < 8:
         errors["password"] = "Password must be at least 8 characters."
-    elif len(password) > 72:  # bcrypt only uses the first 72 bytes
-        errors["password"] = "Password must be 72 characters or fewer."
+    elif len(password.encode("utf-8")) > 72:  # bcrypt accepts at most 72 BYTES
+        errors["password"] = "Password is too long (accents and emoji count double or more)."
 
     return _finish(errors, {"name": name, "email": email, "password": password})
 
@@ -71,6 +71,8 @@ def validate_login(body):
         errors["email"] = "Email is required."
     if not password:
         errors["password"] = "Password is required."
+    elif len(password.encode("utf-8")) > 72:  # bcrypt accepts at most 72 BYTES
+        errors["password"] = "Password is too long."
     return _finish(errors, {"email": email, "password": password})
 
 
