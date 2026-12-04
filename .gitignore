@@ -1,0 +1,15 @@
+# Files Git should never upload
+
+# Saved app data (contains users and their password hashes)
+data/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Secret settings
+.env
+
+# Virtual environments
+.venv/
+venv/
